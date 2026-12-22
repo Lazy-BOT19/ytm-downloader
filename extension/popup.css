@@ -64,6 +64,28 @@ h1 {
   color: var(--muted);
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-select {
+  width: auto;
+  padding: 3px 6px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.lang-select:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
 .host-badge {
   display: inline-flex;
   align-items: center;

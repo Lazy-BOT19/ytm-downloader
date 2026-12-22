@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "YTM Downloader"
+  },
+  "extensionDescription": {
+    "message": "Download tracks from YouTube Music on Firefox-based browsers (dedicated button, auto-download on like, discreet status indicator)."
+  }
+}

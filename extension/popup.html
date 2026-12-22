@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,13 +12,20 @@
         <img src="icons/icon.svg" alt="" class="logo" />
         <div>
           <h1>YTM Downloader</h1>
-          <p class="subtitle">YouTube Music → Local</p>
+          <p class="subtitle" data-i18n="subtitle">YouTube Music → Local</p>
         </div>
       </div>
-      <button id="hostBadge" class="host-badge" type="button" title="Vérifier la connexion">
-        <span class="dot"></span>
-        <span id="hostBadgeText">Connexion…</span>
-      </button>
+      <div class="header-actions">
+        <select id="langSelect" class="lang-select" aria-label="Language" data-i18n-title="langTitle">
+          <option value="auto" data-i18n="langAuto">Auto</option>
+          <option value="en" data-i18n="langEn">EN</option>
+          <option value="fr" data-i18n="langFr">FR</option>
+        </select>
+        <button id="hostBadge" class="host-badge" type="button" data-i18n-title="hostCheckTitle">
+          <span class="dot"></span>
+          <span id="hostBadgeText" data-i18n="hostChecking">Connecting…</span>
+        </button>
+      </div>
     </header>
 
     <div id="hostAlert" class="host-alert hidden"></div>
@@ -27,8 +34,8 @@
       <!-- Auto-download on Like -->
       <section class="card toggle-card">
         <div class="toggle-copy">
-          <div class="toggle-title">Auto-téléchargement au Like</div>
-          <div class="toggle-desc">Télécharger dès que je like un nouveau son</div>
+          <div class="toggle-title" data-i18n="autoLikeTitle">Auto-download on Like</div>
+          <div class="toggle-desc" data-i18n="autoLikeDesc">Automatically download every newly liked track</div>
         </div>
         <label class="switch">
           <input id="autoLikeToggle" type="checkbox" />
@@ -38,20 +45,20 @@
 
       <!-- Format -->
       <section class="card">
-        <div class="section-label">Format</div>
+        <div class="section-label" data-i18n="formatSection">Format</div>
 
         <div class="segmented" role="tablist" aria-label="Mode">
-          <button id="modeAudioBtn" class="seg-btn active" type="button" data-mode="audio">Audio uniquement</button>
-          <button id="modeVideoBtn" class="seg-btn" type="button" data-mode="video">Vidéo + Audio</button>
+          <button id="modeAudioBtn" class="seg-btn active" type="button" data-mode="audio" data-i18n="modeAudio">Audio only</button>
+          <button id="modeVideoBtn" class="seg-btn" type="button" data-mode="video" data-i18n="modeVideo">Video + Audio</button>
         </div>
 
         <div class="grid-2">
           <label class="field">
-            <span>Format</span>
+            <span data-i18n="fieldFormat">Format</span>
             <select id="formatSelect"></select>
           </label>
           <label id="qualityField" class="field">
-            <span>Qualité</span>
+            <span data-i18n="fieldQuality">Quality</span>
             <select id="qualitySelect"></select>
           </label>
         </div>
@@ -59,40 +66,41 @@
         <div class="checks">
           <label class="check">
             <input id="embedMetadataCheck" type="checkbox" />
-            <span>Intégrer métadonnées &amp; pochette</span>
+            <span data-i18n="embedMetadata">Embed metadata &amp; cover art</span>
           </label>
           <label class="check">
             <input id="skipDuplicatesCheck" type="checkbox" />
-            <span>Ignorer si déjà téléchargé</span>
+            <span data-i18n="skipDuplicates">Skip if already downloaded</span>
           </label>
         </div>
       </section>
 
       <!-- Destination -->
       <section class="card">
-        <div class="section-label">Destination</div>
+        <div class="section-label" data-i18n="destinationSection">Destination</div>
         <div class="dest-row">
           <input id="destInput" type="text" placeholder="~/Downloads" spellcheck="false" />
-          <button id="browseBtn" class="btn secondary" type="button">Parcourir…</button>
+          <button id="browseBtn" class="btn secondary" type="button" data-i18n="browse">Browse…</button>
         </div>
         <div class="dest-actions">
-          <button id="openFolderBtn" class="link-btn" type="button">Ouvrir le dossier</button>
-          <button id="resetDestBtn" class="link-btn" type="button">Défaut (~/Downloads)</button>
+          <button id="openFolderBtn" class="link-btn" type="button" data-i18n="openFolder">Open folder</button>
+          <button id="resetDestBtn" class="link-btn" type="button" data-i18n="resetDefault">Default (~/Downloads)</button>
         </div>
       </section>
 
       <!-- Downloads -->
       <section class="card downloads-card">
         <div class="section-head">
-          <span class="section-label">Téléchargements récents</span>
-          <button id="clearHistoryBtn" class="link-btn" type="button">Effacer</button>
+          <span class="section-label" data-i18n="recentDownloads">Recent downloads</span>
+          <button id="clearHistoryBtn" class="link-btn" type="button" data-i18n="clear">Clear</button>
         </div>
         <div id="downloadsList" class="downloads-list">
-          <div class="empty-state">Aucun téléchargement pour le moment.</div>
+          <div class="empty-state" data-i18n="emptyDownloads">No downloads yet.</div>
         </div>
       </section>
     </main>
 
+    <script src="i18n.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
