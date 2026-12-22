@@ -62,3 +62,7 @@ The installer:
 ```bash
 python3 tests/test_native_host.py
 ```
+
+## License
+
+Released under the [MIT License](./LICENSE).
