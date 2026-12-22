@@ -1,4 +1,4 @@
-/* global browser */
+/* global browser, YTM_I18N */
 'use strict';
 
 (() => {
@@ -11,10 +11,14 @@
   const WIDGET_ROOT_ID = 'ytm-dl-status-root';
 
   let state = {
-    settings: { autoDownloadOnLike: false },
+    settings: { autoDownloadOnLike: false, language: 'auto' },
     hostStatus: { connected: false, ok: false },
     downloads: [],
   };
+
+  function tr(key, params) {
+    return YTM_I18N.t(key, state.settings && state.settings.language, params);
+  }
 
   const autoLikedSession = new Set();
   const pendingLikeChecks = new WeakSet();
@@ -269,7 +273,7 @@
     if (status === 'downloading') {
       const pct = Math.round(job.percent || 0);
       btn.innerHTML = progressRingSvg(pct, small ? 18 : 22, 2.4, '#ff4e45');
-      btn.title = `Téléchargement… ${pct}%`;
+      btn.title = tr('statusDownloading', { percent: pct });
     } else if (status === 'queued' || status === 'converting') {
       btn.innerHTML = `<span class="ytm-dl-indeterminate" style="display:inline-flex">${progressRingSvg(
         35,
@@ -277,19 +281,19 @@
         2.4,
         '#ff8f5e'
       )}</span>`;
-      btn.title = status === 'converting' ? 'Conversion en cours…' : 'En file d’attente…';
+      btn.title = status === 'converting' ? tr('statusConverting') : tr('statusQueued');
     } else if (status === 'done') {
       btn.innerHTML = ICONS.check;
-      btn.title = 'Téléchargé ! Cliquer pour relancer.';
+      btn.title = tr('btnDownloadDone');
     } else if (status === 'skipped') {
       btn.innerHTML = ICONS.check;
-      btn.title = 'Déjà téléchargé.';
+      btn.title = tr('btnDownloadSkipped');
     } else if (status === 'error') {
       btn.innerHTML = ICONS.error;
-      btn.title = `Erreur : ${job.error || 'échec'} — Cliquer pour réessayer.`;
+      btn.title = tr('btnDownloadError', { error: job.error || tr('statusError') });
     } else {
       btn.innerHTML = small ? ICONS.downloadSm : ICONS.download;
-      btn.title = 'Télécharger ce son';
+      btn.title = tr('btnDownloadIdle');
     }
   }
 
@@ -307,7 +311,7 @@
       btn = document.createElement('button');
       btn.id = PLAYER_BTN_ID;
       btn.type = 'button';
-      btn.setAttribute('aria-label', 'Télécharger ce son');
+      btn.setAttribute('aria-label', tr('btnDownloadTrackAria'));
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         e.preventDefault();
@@ -317,10 +321,12 @@
         } else {
           btn.dataset.state = 'error';
           btn.innerHTML = ICONS.error;
-          btn.title = 'Aucun son détecté.';
+          btn.title = tr('noTrackDetected');
           setTimeout(() => updateButtons(), 1800);
         }
       });
+    } else {
+      btn.setAttribute('aria-label', tr('btnDownloadTrackAria'));
     }
 
     if (btn.parentElement !== container) {
@@ -348,7 +354,7 @@
         btn = document.createElement('button');
         btn.type = 'button';
         btn.className = ROW_BTN_CLASS;
-        btn.setAttribute('aria-label', 'Télécharger ce titre');
+        btn.setAttribute('aria-label', tr('btnDownloadRowAria'));
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           e.preventDefault();
@@ -362,6 +368,8 @@
         } else {
           row.appendChild(btn);
         }
+      } else {
+        btn.setAttribute('aria-label', tr('btnDownloadRowAria'));
       }
 
       btn.dataset.videoId = videoId;
@@ -689,19 +697,19 @@
   function statusLabel(job) {
     switch (job.status) {
       case 'queued':
-        return 'En attente…';
+        return tr('statusQueued');
       case 'downloading':
         return `${Math.round(job.percent || 0)}%${job.speed ? ` · ${job.speed}` : ''}`;
       case 'converting':
-        return 'Conversion…';
+        return tr('statusConverting');
       case 'done':
-        return 'Terminé';
+        return tr('statusDone');
       case 'skipped':
-        return 'Déjà présent';
+        return tr('statusSkipped');
       case 'cancelled':
-        return 'Annulé';
+        return tr('statusCancelled');
       case 'error':
-        return job.error || 'Erreur';
+        return job.error || tr('statusError');
       default:
         return '';
     }
@@ -808,7 +816,7 @@
         if (isActiveStatus(job.status)) {
           const cancelBtn = document.createElement('button');
           cancelBtn.className = 'icon-btn';
-          cancelBtn.title = 'Annuler';
+          cancelBtn.title = tr('cancel');
           cancelBtn.innerHTML = ICONS.close;
           cancelBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -818,7 +826,7 @@
         } else if (job.filepath && (job.status === 'done' || job.status === 'skipped')) {
           const revealBtn = document.createElement('button');
           revealBtn.className = 'icon-btn';
-          revealBtn.title = 'Afficher dans le Finder';
+          revealBtn.title = tr('revealInFinder');
           revealBtn.innerHTML = ICONS.folder;
           revealBtn.addEventListener('click', (e) => {
             e.stopPropagation();

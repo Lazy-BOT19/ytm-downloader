@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Messaging Host for the YTM Downloader Zen Browser extension."""
+"""Native Messaging Host for the YTM Downloader extension (Firefox/Gecko-based browsers)."""
 
 from __future__ import annotations
 
@@ -224,9 +224,25 @@ def _clear_job(job_id: str) -> None:
         cancelled_ids.discard(job_id)
 
 
+def _msg(lang: str, key: str, **kwargs: Any) -> str:
+    is_fr = str(lang or "en").lower().startswith("fr")
+    table = {
+        "invalid_id": ("Identifiant vidéo invalide.", "Invalid video ID."),
+        "ytdlp_missing": ("yt-dlp introuvable. Lance install.sh pour l'installer.", "yt-dlp not found. Run install.sh to install it."),
+        "dest_error": ("Dossier de destination inaccessible : {exc}", "Destination folder is not accessible: {exc}"),
+        "spawn_error": ("Impossible de lancer yt-dlp : {exc}", "Could not start yt-dlp: {exc}"),
+        "dl_failed": ("Échec du téléchargement.", "Download failed."),
+        "pick_prompt": ("Choisir le dossier de téléchargement", "Choose download folder"),
+    }
+    fr_tpl, en_tpl = table[key]
+    tpl = fr_tpl if is_fr else en_tpl
+    return tpl.format(**kwargs) if kwargs else tpl
+
+
 def run_download(msg: dict[str, Any]) -> None:
     job_id = str(msg.get("id", "")).strip()
     video_id = str(msg.get("videoId", "")).strip()
+    lang = str(msg.get("lang", "en")).strip()
     settings = msg.get("settings") if isinstance(msg.get("settings"), dict) else {}
 
     if not job_id:
@@ -238,7 +254,7 @@ def run_download(msg: dict[str, Any]) -> None:
         return
 
     if not VIDEO_ID_RE.match(video_id):
-        send_message({"type": "error", "id": job_id, "error": "Identifiant vidéo invalide."})
+        send_message({"type": "error", "id": job_id, "error": _msg(lang, "invalid_id")})
         return
 
     if not shutil.which("yt-dlp"):
@@ -246,7 +262,7 @@ def run_download(msg: dict[str, Any]) -> None:
             {
                 "type": "error",
                 "id": job_id,
-                "error": "yt-dlp introuvable. Lance install.sh pour l'installer.",
+                "error": _msg(lang, "ytdlp_missing"),
             }
         )
         return
@@ -259,7 +275,7 @@ def run_download(msg: dict[str, Any]) -> None:
             {
                 "type": "error",
                 "id": job_id,
-                "error": f"Dossier de destination inaccessible : {exc}",
+                "error": _msg(lang, "dest_error", exc=exc),
             }
         )
         return
@@ -286,7 +302,7 @@ def run_download(msg: dict[str, Any]) -> None:
         )
     except Exception as exc:
         _clear_job(job_id)
-        send_message({"type": "error", "id": job_id, "error": f"Impossible de lancer yt-dlp : {exc}"})
+        send_message({"type": "error", "id": job_id, "error": _msg(lang, "spawn_error", exc=exc)})
         return
 
     with state_lock:
@@ -385,7 +401,7 @@ def run_download(msg: dict[str, Any]) -> None:
             }
         )
     else:
-        err_msg = "Échec du téléchargement."
+        err_msg = _msg(lang, "dl_failed")
         for line in reversed(stderr_lines):
             if "ERROR:" in line:
                 err_msg = line.split("ERROR:", 1)[1].strip() or line
@@ -412,15 +428,17 @@ def handle_cancel(msg: dict[str, Any]) -> None:
 
 def handle_pick_folder(msg: dict[str, Any]) -> None:
     request_id = msg.get("requestId")
+    lang = str(msg.get("lang", "en")).strip()
+    prompt_text = _msg(lang, "pick_prompt").replace('"', '\\"')
     current_dest = resolve_destination(msg.get("currentDestination"))
     if os.path.isdir(current_dest):
         escaped = current_dest.replace("\\", "\\\\").replace('"', '\\"')
         script = (
-            f'POSIX path of (choose folder with prompt "Choisir le dossier de téléchargement" '
+            f'POSIX path of (choose folder with prompt "{prompt_text}" '
             f'default location (POSIX file "{escaped}"))'
         )
     else:
-        script = 'POSIX path of (choose folder with prompt "Choisir le dossier de téléchargement")'
+        script = f'POSIX path of (choose folder with prompt "{prompt_text}")'
 
     try:
         res = subprocess.run(

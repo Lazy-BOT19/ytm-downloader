@@ -1,10 +1,11 @@
-/* global browser */
+/* global browser, YTM_I18N */
 'use strict';
 
 const NATIVE_HOST_NAME = 'ytm_downloader';
 const MAX_HISTORY = 20;
 
 const DEFAULT_SETTINGS = {
+  language: 'auto',
   mode: 'audio',
   audioFormat: 'best',
   audioQuality: '0',
@@ -15,6 +16,10 @@ const DEFAULT_SETTINGS = {
   embedMetadata: true,
   skipDuplicates: true,
 };
+
+function tr(key, params) {
+  return YTM_I18N.t(key, settings.language, params);
+}
 
 let settings = { ...DEFAULT_SETTINGS };
 let hostStatus = {
@@ -137,7 +142,7 @@ function handleNativeMessage(msg) {
         ytdlp: msg.ytdlp || null,
         ffmpeg: Boolean(msg.ffmpeg),
         node: Boolean(msg.node),
-        error: msg.ok ? null : 'yt-dlp introuvable',
+        error: msg.ok ? null : 'yt-dlp missing',
       };
       broadcastState();
       break;
@@ -186,7 +191,7 @@ function handleNativeMessage(msg) {
       const job = findJob(msg.id);
       if (!job) return;
       job.status = 'error';
-      job.error = msg.error || 'Échec du téléchargement.';
+      job.error = msg.error || tr('statusDownloadFailed');
       job.speed = '';
       job.eta = '';
       job.updatedAt = Date.now();
@@ -220,7 +225,7 @@ function connectNative() {
       const errMsg =
         (p && p.error && p.error.message) ||
         (browser.runtime.lastError && browser.runtime.lastError.message) ||
-        'Hôte natif déconnecté';
+        tr('errHostDisconnected');
       nativePort = null;
       hostStatus = {
         connected: false,
@@ -239,7 +244,7 @@ function connectNative() {
       for (const job of downloads) {
         if (isActiveStatus(job.status)) {
           job.status = 'error';
-          job.error = 'Connexion avec le module local perdue.';
+          job.error = tr('errConnectionLost');
           job.updatedAt = Date.now();
         }
       }
@@ -308,7 +313,7 @@ async function saveSettings(partial) {
 function startDownload(track) {
   const videoId = String((track && track.videoId) || '').trim();
   if (!/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
-    return { ok: false, error: 'Identifiant du titre introuvable.' };
+    return { ok: false, error: tr('errInvalidVideoId') };
   }
 
   const existingActive = downloads.find((d) => d.videoId === videoId && isActiveStatus(d.status));
@@ -344,12 +349,13 @@ function startDownload(track) {
     videoId: job.videoId,
     title: job.title,
     artist: job.artist,
+    lang: YTM_I18N.resolveLanguage(settings.language),
     settings: { ...settings },
   });
 
   if (!sent) {
     job.status = 'error';
-    job.error = 'Hôte natif non connecté. Exécute install.sh.';
+    job.error = tr('errHostNotConnected');
     job.updatedAt = Date.now();
     broadcastState();
     return { ok: false, error: job.error, job: { ...job } };
@@ -381,12 +387,13 @@ function pickFolder() {
     const sent = postToHost({
       action: 'pick_folder',
       requestId,
+      lang: YTM_I18N.resolveLanguage(settings.language),
       currentDestination: settings.destination,
     });
     if (!sent) {
       clearTimeout(timer);
       pendingFolderPicks.delete(requestId);
-      resolve({ ok: false, cancelled: true, error: 'Hôte natif non connecté.' });
+      resolve({ ok: false, cancelled: true, error: tr('errHostNotConnected') });
     }
   });
 }

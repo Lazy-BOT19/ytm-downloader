@@ -233,12 +233,52 @@ class SquareCoverTests(unittest.TestCase):
         self.assertEqual(info["thumbnails"], original)
 
 
+class I18nTests(unittest.TestCase):
+    def test_webextension_locales_parity(self) -> None:
+        en = json.loads((ROOT_DIR / "extension" / "_locales" / "en" / "messages.json").read_text(encoding="utf-8"))
+        fr = json.loads((ROOT_DIR / "extension" / "_locales" / "fr" / "messages.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(en.keys()), set(fr.keys()))
+        for key in en:
+            self.assertTrue(en[key].get("message"), f"Empty en message for {key}")
+            self.assertTrue(fr[key].get("message"), f"Empty fr message for {key}")
+
+    def test_shared_i18n_parity_and_resolution(self) -> None:
+        script = f"""
+const i18n = require({json.dumps(str(ROOT_DIR / "extension" / "i18n.js"))});
+const enKeys = Object.keys(i18n.MESSAGES.en).sort();
+const frKeys = Object.keys(i18n.MESSAGES.fr).sort();
+if (JSON.stringify(enKeys) !== JSON.stringify(frKeys)) {{
+  const onlyEn = enKeys.filter(k => !frKeys.includes(k));
+  const onlyFr = frKeys.filter(k => !enKeys.includes(k));
+  throw new Error(JSON.stringify({{ onlyEn, onlyFr }}));
+}}
+if (i18n.resolveLanguage('fr') !== 'fr') throw new Error('expected fr');
+if (i18n.resolveLanguage('en') !== 'en') throw new Error('expected en');
+if (i18n.t('statusDownloading', 'fr', {{ percent: 42 }}) !== 'Téléchargement… 42%') throw new Error('fr interp failed');
+if (i18n.t('statusDownloading', 'en', {{ percent: 42 }}) !== 'Downloading… 42%') throw new Error('en interp failed');
+console.log('i18n OK:', enKeys.length, 'keys');
+"""
+        res = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        self.assertIn("i18n OK:", res.stdout)
+
+
 class PackagingTests(unittest.TestCase):
     def test_xpi_structure(self) -> None:
         self.assertTrue(XPI_PATH.is_file(), f"Missing XPI: {XPI_PATH}")
         with zipfile.ZipFile(XPI_PATH, "r") as zf:
             names = set(zf.namelist())
-        for required in ("manifest.json", "background.js", "content.js", "popup.html", "popup.css", "popup.js", "icons/icon.svg"):
+        for required in (
+            "manifest.json",
+            "i18n.js",
+            "_locales/en/messages.json",
+            "_locales/fr/messages.json",
+            "background.js",
+            "content.js",
+            "popup.html",
+            "popup.css",
+            "popup.js",
+            "icons/icon.svg",
+        ):
             self.assertIn(required, names)
 
 

@@ -1,39 +1,10 @@
-/* global browser */
+/* global browser, YTM_I18N */
 'use strict';
-
-const AUDIO_FORMATS = [
-  { value: 'best', label: 'Meilleure qualité (auto)' },
-  { value: 'mp3', label: 'MP3' },
-  { value: 'm4a', label: 'M4A (AAC)' },
-  { value: 'opus', label: 'OPUS' },
-  { value: 'flac', label: 'FLAC (Lossless)' },
-  { value: 'wav', label: 'WAV' },
-];
-
-const VIDEO_FORMATS = [
-  { value: 'mp4', label: 'MP4 (meilleure qualité)' },
-  { value: 'mkv', label: 'MKV' },
-  { value: 'webm', label: 'WebM' },
-];
-
-const AUDIO_QUALITIES = [
-  { value: '0', label: 'Meilleure' },
-  { value: '320K', label: '320 kbps' },
-  { value: '256K', label: '256 kbps' },
-  { value: '192K', label: '192 kbps' },
-  { value: '128K', label: '128 kbps' },
-];
-
-const VIDEO_QUALITIES = [
-  { value: 'best', label: 'Meilleure' },
-  { value: '1080', label: '1080p' },
-  { value: '720', label: '720p' },
-  { value: '480', label: '480p' },
-];
 
 const LOSSY_AUDIO = new Set(['mp3', 'm4a', 'opus']);
 
 const els = {
+  langSelect: document.getElementById('langSelect'),
   hostBadge: document.getElementById('hostBadge'),
   hostBadgeText: document.getElementById('hostBadgeText'),
   hostAlert: document.getElementById('hostAlert'),
@@ -55,6 +26,65 @@ const els = {
 
 let currentState = null;
 
+function getLangPref() {
+  return (currentState && currentState.settings && currentState.settings.language) || 'auto';
+}
+
+function tr(key, params) {
+  return YTM_I18N.t(key, getLangPref(), params);
+}
+
+function getAudioFormats() {
+  return [
+    { value: 'best', label: tr('audioFormatBest') },
+    { value: 'mp3', label: tr('audioFormatMp3') },
+    { value: 'm4a', label: tr('audioFormatM4a') },
+    { value: 'opus', label: tr('audioFormatOpus') },
+    { value: 'flac', label: tr('audioFormatFlac') },
+    { value: 'wav', label: tr('audioFormatWav') },
+  ];
+}
+
+function getVideoFormats() {
+  return [
+    { value: 'mp4', label: tr('videoFormatMp4') },
+    { value: 'mkv', label: tr('videoFormatMkv') },
+    { value: 'webm', label: tr('videoFormatWebm') },
+  ];
+}
+
+function getAudioQualities() {
+  return [
+    { value: '0', label: tr('qualityBest') },
+    { value: '320K', label: '320 kbps' },
+    { value: '256K', label: '256 kbps' },
+    { value: '192K', label: '192 kbps' },
+    { value: '128K', label: '128 kbps' },
+  ];
+}
+
+function getVideoQualities() {
+  return [
+    { value: 'best', label: tr('qualityBest') },
+    { value: '1080', label: '1080p' },
+    { value: '720', label: '720p' },
+    { value: '480', label: '480p' },
+  ];
+}
+
+function applyStaticTranslations() {
+  const lang = YTM_I18N.resolveLanguage(getLangPref());
+  document.documentElement.lang = lang;
+
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    el.textContent = tr(el.dataset.i18n);
+  }
+  for (const el of document.querySelectorAll('[data-i18n-title]')) {
+    el.title = tr(el.dataset.i18nTitle);
+  }
+  els.langSelect.setAttribute('aria-label', tr('langTitle'));
+}
+
 function isActiveStatus(status) {
   return status === 'queued' || status === 'downloading' || status === 'converting';
 }
@@ -74,19 +104,22 @@ function renderHostStatus(hostStatus) {
   els.hostBadge.classList.remove('ok', 'error');
   if (hostStatus && hostStatus.connected && hostStatus.ok) {
     els.hostBadge.classList.add('ok');
-    els.hostBadgeText.textContent = 'Prêt';
+    els.hostBadgeText.textContent = tr('hostReady');
     els.hostAlert.classList.add('hidden');
-    els.hostBadge.title = `yt-dlp ${hostStatus.ytdlp || ''}${hostStatus.ffmpeg ? ' • ffmpeg OK' : ' • ffmpeg absent'}`;
+    const ytdlpText = tr('hostTooltipYtdlp', { version: hostStatus.ytdlp || '' }).trim();
+    const ffmpegText = hostStatus.ffmpeg ? tr('hostTooltipFfmpegOk') : tr('hostTooltipFfmpegMissing');
+    els.hostBadge.title = `${ytdlpText} • ${ffmpegText}`;
   } else {
     els.hostBadge.classList.add('error');
-    els.hostBadgeText.textContent = 'Non connecté';
-    const detail = (hostStatus && hostStatus.error) || 'Hôte natif non disponible.';
-    els.hostAlert.textContent = `${detail} Exécute ./install.sh puis recharge l'extension.`;
+    els.hostBadgeText.textContent = tr('hostOffline');
+    const detail = (hostStatus && hostStatus.error) || tr('hostAlertDefault');
+    els.hostAlert.textContent = tr('hostAlertHint', { detail });
     els.hostAlert.classList.remove('hidden');
   }
 }
 
 function renderSettings(settings) {
+  els.langSelect.value = settings.language || 'auto';
   els.autoLikeToggle.checked = Boolean(settings.autoDownloadOnLike);
   els.embedMetadataCheck.checked = Boolean(settings.embedMetadata);
   els.skipDuplicatesCheck.checked = Boolean(settings.skipDuplicates);
@@ -96,15 +129,15 @@ function renderSettings(settings) {
   els.modeVideoBtn.classList.toggle('active', isVideo);
 
   if (isVideo) {
-    populateSelect(els.formatSelect, VIDEO_FORMATS, settings.videoFormat);
-    populateSelect(els.qualitySelect, VIDEO_QUALITIES, settings.videoQuality);
+    populateSelect(els.formatSelect, getVideoFormats(), settings.videoFormat);
+    populateSelect(els.qualitySelect, getVideoQualities(), settings.videoQuality);
     els.qualityField.classList.remove('hidden');
     els.formatSelect.parentElement.classList.remove('full');
   } else {
-    populateSelect(els.formatSelect, AUDIO_FORMATS, settings.audioFormat);
+    populateSelect(els.formatSelect, getAudioFormats(), settings.audioFormat);
     const showQuality = LOSSY_AUDIO.has(els.formatSelect.value);
     if (showQuality) {
-      populateSelect(els.qualitySelect, AUDIO_QUALITIES, settings.audioQuality);
+      populateSelect(els.qualitySelect, getAudioQualities(), settings.audioQuality);
       els.qualityField.classList.remove('hidden');
       els.formatSelect.parentElement.classList.remove('full');
     } else {
@@ -121,19 +154,19 @@ function renderSettings(settings) {
 function formatMeta(job) {
   switch (job.status) {
     case 'queued':
-      return 'En file d’attente…';
+      return tr('statusQueued');
     case 'downloading':
       return `${Math.round(job.percent || 0)}%${job.speed ? ` · ${job.speed}` : ''}${job.eta ? ` · ${job.eta}` : ''}`;
     case 'converting':
-      return 'Conversion / métadonnées…';
+      return tr('statusConvertingMeta');
     case 'done':
-      return job.source === 'auto-like' ? 'Terminé (auto-like)' : 'Terminé';
+      return job.source === 'auto-like' ? tr('statusDoneAutoLike') : tr('statusDone');
     case 'skipped':
-      return 'Déjà présent dans le dossier';
+      return tr('statusSkippedLong');
     case 'cancelled':
-      return 'Annulé';
+      return tr('statusCancelled');
     case 'error':
-      return job.error || 'Échec du téléchargement';
+      return job.error || tr('statusDownloadFailed');
     default:
       return '';
   }
@@ -146,7 +179,7 @@ function renderDownloads(downloads) {
   if (list.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = 'Aucun téléchargement pour le moment.';
+    empty.textContent = tr('emptyDownloads');
     els.downloadsList.appendChild(empty);
     return;
   }
@@ -167,7 +200,7 @@ function renderDownloads(downloads) {
       const cancelBtn = document.createElement('button');
       cancelBtn.className = 'dl-action';
       cancelBtn.type = 'button';
-      cancelBtn.textContent = 'Annuler';
+      cancelBtn.textContent = tr('cancel');
       cancelBtn.addEventListener('click', () => {
         browser.runtime.sendMessage({ type: 'CANCEL_DOWNLOAD', id: job.id }).catch(() => {});
       });
@@ -176,7 +209,7 @@ function renderDownloads(downloads) {
       const revealBtn = document.createElement('button');
       revealBtn.className = 'dl-action';
       revealBtn.type = 'button';
-      revealBtn.textContent = 'Finder';
+      revealBtn.textContent = tr('finder');
       revealBtn.addEventListener('click', () => {
         browser.runtime.sendMessage({ type: 'REVEAL_FILE', filepath: job.filepath }).catch(() => {});
       });
@@ -209,6 +242,7 @@ function renderDownloads(downloads) {
 function render(state) {
   if (!state) return;
   currentState = state;
+  applyStaticTranslations();
   renderHostStatus(state.hostStatus);
   renderSettings(state.settings);
   renderDownloads(state.downloads);
@@ -220,15 +254,19 @@ function updateSettings(partial) {
     .then((res) => {
       if (res && res.settings && currentState) {
         currentState.settings = res.settings;
-        renderSettings(res.settings);
+        render(currentState);
       }
     })
     .catch(() => {});
 }
 
 // Event bindings
+els.langSelect.addEventListener('change', () => {
+  updateSettings({ language: els.langSelect.value });
+});
+
 els.hostBadge.addEventListener('click', () => {
-  els.hostBadgeText.textContent = 'Vérification…';
+  els.hostBadgeText.textContent = tr('hostVerifying');
   browser.runtime.sendMessage({ type: 'PING_HOST' }).catch(() => {});
 });
 
@@ -282,7 +320,7 @@ els.destInput.addEventListener('keydown', (e) => {
 
 els.browseBtn.addEventListener('click', () => {
   els.browseBtn.disabled = true;
-  els.browseBtn.textContent = 'Ouverture…';
+  els.browseBtn.textContent = tr('opening');
   browser.runtime
     .sendMessage({ type: 'PICK_FOLDER' })
     .then((res) => {
@@ -292,7 +330,7 @@ els.browseBtn.addEventListener('click', () => {
     })
     .finally(() => {
       els.browseBtn.disabled = false;
-      els.browseBtn.textContent = 'Parcourir…';
+      els.browseBtn.textContent = tr('browse');
     });
 });
 
@@ -314,6 +352,8 @@ browser.runtime.onMessage.addListener((msg) => {
     render(msg);
   }
 });
+
+applyStaticTranslations();
 
 browser.runtime
   .sendMessage({ type: 'GET_STATE' })
