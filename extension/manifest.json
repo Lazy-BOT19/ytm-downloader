@@ -1,0 +1,40 @@
+{
+  "manifest_version": 2,
+  "name": "YTM Downloader",
+  "version": "1.0.0",
+  "description": "Télécharge tes sons depuis YouTube Music (bouton dédié, auto-téléchargement au like, suivi discret).",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "ytm-downloader@local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "permissions": [
+    "storage",
+    "nativeMessaging",
+    "tabs",
+    "https://music.youtube.com/*"
+  ],
+  "browser_action": {
+    "default_icon": {
+      "48": "icons/icon.svg",
+      "96": "icons/icon.svg"
+    },
+    "default_title": "YTM Downloader",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
