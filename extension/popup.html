@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YTM Downloader</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon.svg" alt="" class="logo" />
+        <div>
+          <h1>YTM Downloader</h1>
+          <p class="subtitle">YouTube Music → Local</p>
+        </div>
+      </div>
+      <button id="hostBadge" class="host-badge" type="button" title="Vérifier la connexion">
+        <span class="dot"></span>
+        <span id="hostBadgeText">Connexion…</span>
+      </button>
+    </header>
+
+    <div id="hostAlert" class="host-alert hidden"></div>
+
+    <main class="content">
+      <!-- Auto-download on Like -->
+      <section class="card toggle-card">
+        <div class="toggle-copy">
+          <div class="toggle-title">Auto-téléchargement au Like</div>
+          <div class="toggle-desc">Télécharger dès que je like un nouveau son</div>
+        </div>
+        <label class="switch">
+          <input id="autoLikeToggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </section>
+
+      <!-- Format -->
+      <section class="card">
+        <div class="section-label">Format</div>
+
+        <div class="segmented" role="tablist" aria-label="Mode">
+          <button id="modeAudioBtn" class="seg-btn active" type="button" data-mode="audio">Audio uniquement</button>
+          <button id="modeVideoBtn" class="seg-btn" type="button" data-mode="video">Vidéo + Audio</button>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Format</span>
+            <select id="formatSelect"></select>
+          </label>
+          <label id="qualityField" class="field">
+            <span>Qualité</span>
+            <select id="qualitySelect"></select>
+          </label>
+        </div>
+
+        <div class="checks">
+          <label class="check">
+            <input id="embedMetadataCheck" type="checkbox" />
+            <span>Intégrer métadonnées &amp; pochette</span>
+          </label>
+          <label class="check">
+            <input id="skipDuplicatesCheck" type="checkbox" />
+            <span>Ignorer si déjà téléchargé</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Destination -->
+      <section class="card">
+        <div class="section-label">Destination</div>
+        <div class="dest-row">
+          <input id="destInput" type="text" placeholder="~/Downloads" spellcheck="false" />
+          <button id="browseBtn" class="btn secondary" type="button">Parcourir…</button>
+        </div>
+        <div class="dest-actions">
+          <button id="openFolderBtn" class="link-btn" type="button">Ouvrir le dossier</button>
+          <button id="resetDestBtn" class="link-btn" type="button">Défaut (~/Downloads)</button>
+        </div>
+      </section>
+
+      <!-- Downloads -->
+      <section class="card downloads-card">
+        <div class="section-head">
+          <span class="section-label">Téléchargements récents</span>
+          <button id="clearHistoryBtn" class="link-btn" type="button">Effacer</button>
+        </div>
+        <div id="downloadsList" class="downloads-list">
+          <div class="empty-state">Aucun téléchargement pour le moment.</div>
+        </div>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
